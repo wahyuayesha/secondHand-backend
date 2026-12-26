@@ -34,3 +34,18 @@ class DeviceGuess(BaseModel):
     specs: dict[str, str] = Field(default_factory=dict)
     confidence: Literal["low", "medium", "high"]
     unknowns: list[str] = Field(default_factory=list)  # hal yang belum diketahui
+    next_question: str | None = Field(default=None, max_length=300)  # satu permintaan berikutnya
+    alternatives: list[str] = Field(default_factory=list, max_length=5)  # kemungkinan model lain
+
+
+class InspectionStep(BaseModel):
+    """Satu item pemeriksaan: daftar langkah, lalu satu pertanyaan."""
+
+    item_key: str = Field(max_length=100)  # mis. "battery_compartment"
+    title: str = Field(max_length=100)
+    steps: list[str] = Field(min_length=1, max_length=6)
+    question: str = Field(max_length=300)
+    input_type: Literal["text", "image", "boolean", "number", "multiple"]
+    options: list[str] = Field(default_factory=list)  # untuk input_type "multiple"
+    needs_photo: bool = False
+    can_skip: bool = True
