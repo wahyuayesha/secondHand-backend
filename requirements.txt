@@ -1,0 +1,5 @@
+fastapi[standard]
+pydantic
+sqlmodel
+google-genai>=2.0
+python-dotenv
