@@ -1,15 +1,24 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from sqlmodel import Session, text
+
+from app.auth.router import router as auth_router
+from app.routes.devices import router as devices_router
+from app.db.session import get_session
+
 
 app = FastAPI(
-    title="SecondLife ID API",
-    description="Backend API for SecondLife ID",
+    title="SecondLife API",
+    description="Backend API for SecondLife",
     version="1.0.0"
 )
+
+app.include_router(auth_router)
+app.include_router(devices_router)
 
 @app.get("/")
 def home():
     return {
-        "message": "SecondLife ID API is running"
+        "message": "SecondLife API is running"
     }
 
 @app.get("/health")
@@ -17,3 +26,8 @@ def health_check():
     return {
         "status": "healthy"
     }
+
+@app.get("/health/db")
+def health_db(session: Session = Depends(get_session)):
+    session.exec(text("SELECT 1"))
+    return {"database": "connected"}

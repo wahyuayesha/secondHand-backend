@@ -1,5 +1,12 @@
-fastapi[standard]
-pydantic
+fastapi
+uvicorn
 sqlmodel
-google-genai>=2.0
+pymysql
+cryptography
 python-dotenv
+pyjwt
+argon2-cffi
+email-validator
+python-multipart
+pydantic
+google-genai>=2.0

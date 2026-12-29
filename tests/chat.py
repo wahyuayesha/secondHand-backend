@@ -9,7 +9,7 @@ from ai.inspection import buat_checklist, cek_foto, cek_jawaban
 from ai.schemas import Perangkat
 
 MODE = {"1": "seller", "2": "buyer_pre_cod", "3": "buyer_live_cod"}
-KATEGORI = ("camera", "smartphone", "laptop", "tablet", "other")
+KATEGORI = ("phone", "tablet", "laptop", "camera", "console", "other")
 
 
 def tanya(teks: str) -> str:
