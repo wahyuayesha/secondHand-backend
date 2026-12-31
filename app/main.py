@@ -2,6 +2,7 @@ from fastapi import FastAPI, Depends
 from sqlmodel import Session, text
 
 from app.auth.router import router as auth_router
+from app.routes.devices import router as devices_router
 from app.db.session import get_session
 
 
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(devices_router)
 
 @app.get("/")
 def home():
