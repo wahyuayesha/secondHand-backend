@@ -57,7 +57,6 @@ class InspectionStep(BaseModel):
 # ====================================================================
 
 InspectionType = Literal["seller", "buyer_pre_cod", "buyer_live_cod"]
-InputType = Literal["image", "text", "boolean", "number"]
 Result = Literal["passed", "failed", "warning", "unknown"]
 ItemStatus = Literal["pending", "in_progress", "completed", "skipped"]
 Source = Literal["seller_claim", "buyer_observation", "ai_inference", "external_source"]
@@ -107,14 +106,10 @@ class Perangkat(BaseModel):
     model: str | None = None
 
 
-class Langkah(BaseModel):
-    item_key: str = Field(description="id singkat, mis. 'baterai_terbaca'")
-    instruction: str = Field(description="teks yang tampil di layar")
-    input_type: InputType
-
-
-class Checklist(BaseModel):
-    items: list[Langkah]
+class LangkahBerikut(BaseModel):
+    """Jawaban AI saat diminta item pemeriksaan berikutnya."""
+    selesai: bool = Field(description="true jika tidak ada lagi yang perlu diperiksa")
+    langkah: InspectionStep | None = None
 
 
 class PenilaianFoto(BaseModel):
