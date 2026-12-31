@@ -1,19 +1,48 @@
-"""Pemeriksaan adaptif, dipakai penjual dan pembeli."""
+"""Pemeriksaan adaptif satu item per giliran, dipakai penjual dan pembeli."""
 import base64
+import json
 
 from ai import prompts
 from ai.client import tanya_llm
 from ai.schemas import (
-    Checklist, FaktaBaru, HasilPemeriksaan, InspectionType, Langkah,
+    FaktaBaru, HasilPemeriksaan, InspectionStep, InspectionType, LangkahBerikut,
     PenilaianFoto, PenilaianJawaban, Perangkat,
 )
 
+MAKS_ITEM = 8
+TIDAK_BISA = {"lewati", "tidak bisa dicek"}
 
-def buat_checklist(perangkat: Perangkat, inspection_type: InspectionType) -> Checklist:
-    prompt = prompts.CHECKLIST.format(
-        peran=prompts.PERAN[inspection_type], data=perangkat.model_dump_json()
+
+def buat_langkah(perangkat: Perangkat, inspection_type: InspectionType,
+                 sudah: list[dict] | None = None) -> InspectionStep | None:
+    """Item berikutnya, atau None kalau pemeriksaan selesai.
+
+    sudah: [{"item_key": ..., "result": ..., "notes": ...}] dari item sebelumnya
+    """
+    sudah = sudah or []
+    if len(sudah) >= MAKS_ITEM:
+        return None
+    dipakai = {s["item_key"] for s in sudah}
+    prompt = prompts.LANGKAH.format(
+        peran=prompts.PERAN[inspection_type],
+        perangkat=perangkat.model_dump_json(),
+        sudah=json.dumps(sudah, ensure_ascii=False),
     )
-    return tanya_llm(prompt, Checklist)
+    hasil = tanya_llm(prompt, LangkahBerikut)
+    if hasil.selesai or hasil.langkah is None or hasil.langkah.item_key in dipakai:
+        return None
+    hasil.langkah.can_skip = True  # pengguna selalu boleh melewati
+    return hasil.langkah
+
+
+def teks_instruksi(langkah: InspectionStep) -> str:
+    """Untuk kolom inspection_items.instruction."""
+    nomor = [f"{i}. {s}" for i, s in enumerate(langkah.steps, 1)]
+    return "\n".join([langkah.title, *nomor, langkah.question])
+
+
+def lewati(catatan: str = "Tidak diperiksa") -> HasilPemeriksaan:
+    return HasilPemeriksaan(result="unknown", status="skipped", notes=catatan, facts=[])
 
 
 def _belum_jelas(hint: str) -> HasilPemeriksaan:
@@ -22,9 +51,11 @@ def _belum_jelas(hint: str) -> HasilPemeriksaan:
     )
 
 
-def cek_foto(langkah: Langkah, foto: bytes, mime_type: str = "image/jpeg") -> HasilPemeriksaan:
+def cek_foto(langkah: InspectionStep, foto: bytes,
+             mime_type: str = "image/jpeg") -> HasilPemeriksaan:
     masukan = [
-        {"type": "text", "text": prompts.CEK_FOTO.format(instruction=langkah.instruction)},
+        {"type": "text",
+         "text": prompts.CEK_FOTO.format(instruction=teks_instruksi(langkah))},
         {
             "type": "image",
             "data": base64.b64encode(foto).decode("utf-8"),
@@ -45,10 +76,12 @@ def cek_foto(langkah: Langkah, foto: bytes, mime_type: str = "image/jpeg") -> Ha
     )
 
 
-def cek_jawaban(langkah: Langkah, jawaban: str,
+def cek_jawaban(langkah: InspectionStep, jawaban: str,
                 inspection_type: InspectionType) -> HasilPemeriksaan:
+    if jawaban.strip().lower() in TIDAK_BISA:
+        return lewati()
     prompt = prompts.CEK_JAWABAN.format(
-        instruction=langkah.instruction, jawaban=jawaban
+        instruction=teks_instruksi(langkah), jawaban=jawaban
     )
     nilai = tanya_llm(prompt, PenilaianJawaban)
     if not nilai.jelas:
