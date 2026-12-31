@@ -10,3 +10,4 @@ email-validator
 python-multipart
 pydantic
 google-genai>=2.0
+selenium
