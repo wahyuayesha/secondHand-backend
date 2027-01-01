@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select, update
 
 from app.auth.dependencies import get_current_user
-from app.auth.schemas import RefreshRequest, RegisterRequest, TokenResponse, UserPublic
+from app.auth.schemas import ProfileUpdate, RefreshRequest, RegisterRequest, TokenResponse, UserPublic
 from app.auth.security import (
     DUMMY_HASH,
     REFRESH_EXPIRE_DAYS,
@@ -103,4 +103,24 @@ def logout(data: RefreshRequest, session: Session = Depends(get_session)):
 
 @router.get("/me", response_model=UserPublic)
 def me(user: User = Depends(get_current_user)):
+    return user
+
+
+@router.patch("/me", response_model=UserPublic)
+def update_me(
+    data: ProfileUpdate,
+    user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    if data.display_name and data.display_name.strip():
+        user.display_name = data.display_name.strip()
+    if data.email:
+        user.email = data.email.lower()
+    session.add(user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Email sudah terdaftar")
+    session.refresh(user)
     return user

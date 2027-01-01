@@ -18,6 +18,11 @@ class UserPublic(BaseModel):
     display_name: str
 
 
+class ProfileUpdate(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    email: EmailStr | None = None
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str
