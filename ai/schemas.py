@@ -49,3 +49,88 @@ class InspectionStep(BaseModel):
     options: list[str] = Field(default_factory=list)  # untuk input_type "multiple"
     needs_photo: bool = False
     can_skip: bool = True
+
+
+# ====================================================================
+# Skema untuk ai/seller.py dan ai/inspection.py
+# Nama dan nilainya mengikuti database `secondlife`.
+# ====================================================================
+
+InspectionType = Literal["seller", "buyer_pre_cod", "buyer_live_cod"]
+Result = Literal["passed", "failed", "warning", "unknown"]
+ItemStatus = Literal["pending", "in_progress", "completed", "skipped"]
+Source = Literal["seller_claim", "buyer_observation", "ai_inference", "external_source"]
+FactStatus = Literal["unverified", "verified", "disputed", "unknown"]
+
+
+class Fakta(BaseModel):
+    fact_key: str      # mis. "shutter_count"
+    fact_value: str
+
+
+class FaktaBaru(Fakta):
+    source: Source     # diisi kode, bukan AI
+    status: FactStatus = "unverified"
+
+
+# ---------- Penjual: listing ----------
+
+class AnalisisInput(BaseModel):
+    deskripsi: str
+
+
+class AnalisisOutput(BaseModel):
+    category: Category | None
+    brand: str | None
+    model: str | None
+    fakta: list[Fakta]
+    info_belum_ada: list[str]
+    pertanyaan: list[str]
+
+
+class DraftInput(BaseModel):
+    fakta: list[Fakta]            # sudah dikonfirmasi penjual
+    belum_diketahui: list[str]
+
+
+class DraftOutput(BaseModel):
+    title: str
+    description: str
+
+
+# ---------- Pemeriksaan ----------
+
+class Perangkat(BaseModel):
+    category: Category
+    brand: str | None = None
+    model: str | None = None
+
+
+class LangkahBerikut(BaseModel):
+    """Jawaban AI saat diminta item pemeriksaan berikutnya."""
+    selesai: bool = Field(description="true jika tidak ada lagi yang perlu diperiksa")
+    langkah: InspectionStep | None = None
+
+
+class PenilaianFoto(BaseModel):
+    """Jawaban mentah AI untuk foto."""
+    sesuai: bool = Field(description="foto sesuai permintaan dan cukup jelas")
+    result: Literal["passed", "warning", "failed"]
+    hint: str
+    temuan: list[str] = Field(description="dugaan kerusakan yang terlihat")
+
+
+class PenilaianJawaban(BaseModel):
+    """Jawaban mentah AI untuk jawaban pengguna."""
+    jelas: bool = Field(description="jawaban cukup untuk dinilai")
+    result: Literal["passed", "warning", "failed"]
+    fact_value: str
+    hint: str
+
+
+class HasilPemeriksaan(BaseModel):
+    """Yang disimpan backend ke inspection_items dan facts."""
+    result: Result
+    status: ItemStatus
+    notes: str
+    facts: list[FaktaBaru]
