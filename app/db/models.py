@@ -344,6 +344,20 @@ class PriceComparable(SQLModel, table=True):
     collected_at: Optional[datetime] = Field(default=None, sa_type=DateTime)
 
 
+class SupportMessage(SQLModel, table=True):
+    """Pesan "Hubungi Kami" dan "Kirim Masukan"."""
+
+    __tablename__ = "support_messages"
+    __table_args__ = (MYSQL,)
+
+    id: str = pk()
+    user_id: str = fk("users.id")  # nama dan email pengirim diambil dari tabel users
+    kind: str = Field(max_length=20)
+    category: Optional[str] = Field(default=None, max_length=20)
+    message: str = Field(sa_type=Text)
+    created_at: Optional[datetime] = created_field()
+
+
 class RefreshToken(SQLModel, table=True):
     __tablename__ = "refresh_tokens"
     __table_args__ = (MYSQL,)

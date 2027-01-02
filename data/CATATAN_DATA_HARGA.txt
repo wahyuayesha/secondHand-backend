@@ -1,0 +1,25 @@
+CATATAN DATA HARGA
+==================
+
+ISI SAAT INI
+- data/pembanding.csv: 60 baris, hanya "canon eos 600d".
+- Kolom: model, judul, harga, kondisi, sumber, tanggal.
+- Alat pengumpulnya: scripts/crawl_harga.py (Tokopedia, Selenium).
+
+CARA HARGA DIHITUNG (ai/tools/harga.py, tanpa AI)
+- Judul aksesori, suku cadang, dan barang rusak dibuang.
+- Harga yang terlalu jauh dibuang (aturan 1,5 x IQR).
+- Minimal 5 data. Kurang dari itu: "data belum cukup".
+- Hasil: kisaran bawah, tengah, atas.
+
+BATASAN YANG HARUS DISAMPAIKAN
+- Ini harga TAWARAN iklan, bukan harga laku.
+- Harga cepat basi. Tampilkan tanggal datanya.
+- Skrip mencatat bahwa syarat Tokopedia melarang crawling.
+  Hanya untuk riset/demo, jangan jadi fitur aplikasi, jangan massal.
+
+KALAU JURI BERTANYA SOAL SUMBER DATA
+"Data contoh dalam jumlah kecil untuk membuktikan alur. Untuk produksi
+kami akan memakai sumber yang mengizinkan, data mitra, atau data yang
+disumbangkan pengguna dengan persetujuan."
+(Itu rencana pengembangan, bukan fitur yang sudah ada.)
