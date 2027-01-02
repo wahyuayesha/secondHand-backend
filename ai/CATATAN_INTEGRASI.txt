@@ -1,0 +1,41 @@
+CATATAN INTEGRASI AI - UNTUK AI INTEGRATOR
+==========================================
+
+KONDISI SEKARANG
+- Fungsi AI sudah ada: device.kenali, seller.analisis/buat_draft,
+  inspection.buat_langkah/cek_foto/cek_jawaban, tools/harga.cari_harga.
+- Belum ada endpoint yang memanggil fungsi-fungsi itu.
+- buyer.py dan cod.py masih kosong.
+
+
+MASALAH: LANGKAH PEMERIKSAAN HARUS DISIMPAN UTUH
+- inspection_items.instruction hanya teks (hasil teks_instruksi).
+- cek_foto dan cek_jawaban butuh objek InspectionStep.
+- Dari teks saja, input_type, options, dan needs_photo hilang.
+
+SOLUSI (tanpa mengubah database)
+1. Setelah buat_langkah, simpan objeknya di workflow_runs:
+     workflow_type = "inspection"
+     context = {"session_id": "...", "item_id": "...",
+                "langkah": langkah.model_dump()}
+     current_step = langkah.item_key
+     status = "waiting_for_user"
+2. Saat jawaban datang, bangun lagi:
+     InspectionStep.model_validate(run.context["langkah"])
+3. Panggil cek_foto / cek_jawaban, lalu simpan:
+     inspection_items : result, status, notes, user_input
+     facts            : dari hasil.facts
+4. status "in_progress" berarti minta ulang item yang sama.
+
+Selalu pastikan session dan workflow milik pengguna yang login.
+Jangan menerima objek InspectionStep dari aplikasi.
+
+
+WAKTU TUNGGU
+- client.py: 60 detik per percobaan, sampai 3 kali (sekitar 3 menit).
+- Flutter menunggu 200 detik untuk path berawalan:
+  /ai/, /inspections, /reports. Endpoint AI pakai awalan itu.
+- Disarankan: perpendek batas di backend, dan jangan coba ulang untuk
+  error yang pasti gagal (mis. API key salah).
+
+
